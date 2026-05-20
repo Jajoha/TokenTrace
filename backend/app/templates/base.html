@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}llminspect{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    pre.code { white-space: pre-wrap; word-break: break-word; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-6 py-4 flex items-center gap-6">
+      <a href="/ui/traces" class="text-lg font-semibold tracking-tight">llminspect</a>
+      <nav class="flex gap-4 text-sm">
+        <a class="hover:underline" href="/ui/traces">Requests</a>
+        <a class="hover:underline" href="/ui/analytics">Analytics</a>
+      </nav>
+      <div class="ml-auto text-xs text-slate-500">local LLM proxy</div>
+    </div>
+  </header>
+  <main class="max-w-6xl mx-auto px-6 py-6">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Request #{{ trace.id }} - llminspect{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-4">
+  <div>
+    <a href="/ui/traces" class="text-sm text-slate-500 hover:underline">← all requests</a>
+    <h1 class="text-xl font-semibold mt-1">Request #{{ trace.id }}</h1>
+  </div>
+  <form method="post" action="/ui/traces/{{ trace.id }}/replay">
+    <button class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded text-sm">
+      Replay this request
+    </button>
+  </form>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Model</div>
+    <div class="font-mono text-sm">{{ trace.model or '-' }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Endpoint</div>
+    <div class="font-mono text-sm">{{ trace.endpoint }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Status</div>
+    <div class="text-sm">{{ trace.status_code or trace.error or '-' }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Latency</div>
+    <div class="text-sm">{{ trace.latency_ms or '-' }} ms</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Prompt tokens</div>
+    <div class="text-sm">{{ trace.prompt_tokens if trace.prompt_tokens is not none else '-' }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Completion tokens</div>
+    <div class="text-sm">{{ trace.completion_tokens if trace.completion_tokens is not none else '-' }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Total tokens</div>
+    <div class="text-sm">{{ trace.total_tokens if trace.total_tokens is not none else '-' }}</div>
+  </div>
+  <div class="bg-white border border-slate-200 rounded p-3">
+    <div class="text-xs text-slate-500">Cost (est.)</div>
+    <div class="text-sm">{% if trace.estimated_cost_usd %}${{ '%.6f'|format(trace.estimated_cost_usd) }}{% else %}-{% endif %}</div>
+  </div>
+</div>
+
+<div class="bg-white border border-slate-200 rounded p-3 mb-6 text-sm">
+  <div class="font-semibold mb-2">Metadata</div>
+  <div class="grid grid-cols-2 gap-y-1">
+    <div class="text-slate-500">Created</div><div>{{ trace.created_at }}</div>
+    <div class="text-slate-500">Provider</div><div>{{ trace.provider }}</div>
+    <div class="text-slate-500">Streamed</div><div>{{ 'yes' if trace.streamed else 'no' }}</div>
+    <div class="text-slate-500">Fingerprint</div><div class="font-mono text-xs break-all">{{ trace.request_fingerprint or '-' }}</div>
+    <div class="text-slate-500">Retry count</div><div>{{ trace.retry_count }}</div>
+    {% if trace.replay_of_id %}
+      <div class="text-slate-500">Replay of</div>
+      <div><a class="text-blue-600 hover:underline" href="/ui/traces/{{ trace.replay_of_id }}">#{{ trace.replay_of_id }}</a></div>
+    {% endif %}
+    {% if replay_ids %}
+      <div class="text-slate-500">Replays</div>
+      <div>
+        {% for rid in replay_ids %}
+          <a class="text-blue-600 hover:underline mr-2" href="/ui/traces/{{ rid }}">#{{ rid }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+{% if events %}
+<div class="bg-amber-50 border border-amber-200 rounded p-3 mb-6 text-sm">
+  <div class="font-semibold mb-2">Heuristic findings</div>
+  <ul class="space-y-1">
+  {% for e in events %}
+    <li>
+      <span class="inline-block px-1.5 py-0.5 rounded text-xs mr-2
+        {% if e.severity == 'error' %}bg-red-100 text-red-700
+        {% elif e.severity == 'warn' %}bg-amber-100 text-amber-700
+        {% else %}bg-slate-100 text-slate-700{% endif %}">{{ e.severity }}</span>
+      <span class="font-mono">{{ e.kind }}</span>
+      <span class="text-slate-500 text-xs">{{ e.detail | pretty_json }}</span>
+    </li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+  <section class="bg-white border border-slate-200 rounded">
+    <header class="px-3 py-2 border-b border-slate-200 text-sm font-semibold">Request body</header>
+    <pre class="code text-xs p-3 overflow-auto max-h-[600px]">{{ trace.request_body | pretty_json }}</pre>
+  </section>
+  <section class="bg-white border border-slate-200 rounded">
+    <header class="px-3 py-2 border-b border-slate-200 text-sm font-semibold">Response body</header>
+    <pre class="code text-xs p-3 overflow-auto max-h-[600px]">{{ trace.response_body | pretty_json }}</pre>
+  </section>
+  <section class="bg-white border border-slate-200 rounded">
+    <header class="px-3 py-2 border-b border-slate-200 text-sm font-semibold">Request headers</header>
+    <pre class="code text-xs p-3 overflow-auto max-h-[300px]">{{ trace.request_headers | pretty_json }}</pre>
+  </section>
+  <section class="bg-white border border-slate-200 rounded">
+    <header class="px-3 py-2 border-b border-slate-200 text-sm font-semibold">Response headers</header>
+    <pre class="code text-xs p-3 overflow-auto max-h-[300px]">{{ trace.response_headers | pretty_json }}</pre>
+  </section>
+</div>
+
+{% if trace.error %}
+<div class="bg-red-50 border border-red-200 rounded p-3 mt-4 text-sm">
+  <div class="font-semibold text-red-700">Error</div>
+  <pre class="code text-xs">{{ trace.error }}</pre>
+</div>
+{% endif %}
+{% endblock %}

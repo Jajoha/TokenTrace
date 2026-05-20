@@ -1,0 +1,26 @@
+[project]
+name = "llminspect"
+version = "0.1.0"
+description = "Local-first LLM observability and debugging proxy"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "httpx>=0.27",
+    "sqlalchemy>=2.0",
+    "jinja2>=3.1",
+    "python-dotenv>=1.0",
+    "tiktoken>=0.8",
+    "click>=8.1",
+    "rich>=13.9",
+]
+
+[project.scripts]
+llminspect = "backend.cli.main:cli"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["backend*"]

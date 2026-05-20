@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Requests - llminspect{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-4">
+  <h1 class="text-xl font-semibold">Requests</h1>
+  <form method="get" class="flex gap-2 items-center text-sm">
+    <input
+      type="text" name="model" placeholder="filter by model"
+      value="{{ model_filter or '' }}"
+      class="border border-slate-300 rounded px-2 py-1 text-sm"
+    />
+    <button class="bg-slate-900 text-white px-3 py-1 rounded">Filter</button>
+    {% if model_filter %}
+      <a href="/ui/traces" class="text-slate-500 hover:underline">clear</a>
+    {% endif %}
+  </form>
+</div>
+
+{% if traces|length == 0 %}
+  <div class="bg-white border border-slate-200 rounded p-8 text-center text-slate-500">
+    No requests captured yet. Point your OpenAI client at
+    <code class="bg-slate-100 px-1 py-0.5 rounded">http://localhost:4000/v1</code>.
+  </div>
+{% else %}
+<div class="bg-white border border-slate-200 rounded overflow-hidden">
+  <table class="w-full text-sm">
+    <thead class="bg-slate-100 text-slate-600">
+      <tr>
+        <th class="text-left px-3 py-2">ID</th>
+        <th class="text-left px-3 py-2">When</th>
+        <th class="text-left px-3 py-2">Endpoint</th>
+        <th class="text-left px-3 py-2">Model</th>
+        <th class="text-right px-3 py-2">Status</th>
+        <th class="text-right px-3 py-2">Tokens</th>
+        <th class="text-right px-3 py-2">Cost</th>
+        <th class="text-right px-3 py-2">Latency</th>
+        <th class="text-center px-3 py-2">Stream</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for t in traces %}
+      <tr class="border-t border-slate-100 hover:bg-slate-50">
+        <td class="px-3 py-2">
+          <a class="text-blue-600 hover:underline" href="/ui/traces/{{ t.id }}">#{{ t.id }}</a>
+          {% if t.replay_of_id %}
+            <span class="ml-1 text-xs text-amber-600">↺{{ t.replay_of_id }}</span>
+          {% endif %}
+        </td>
+        <td class="px-3 py-2 text-slate-500">{{ t.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        <td class="px-3 py-2 font-mono text-xs">{{ t.endpoint }}</td>
+        <td class="px-3 py-2 font-mono text-xs">{{ t.model or '-' }}</td>
+        <td class="px-3 py-2 text-right">
+          {% set s = t.status_code or 0 %}
+          <span class="{% if s >= 500 %}text-red-600{% elif s >= 400 %}text-amber-600{% elif s >= 200 %}text-emerald-600{% else %}text-slate-400{% endif %}">
+            {{ t.status_code or (t.error and 'ERR') or '-' }}
+          </span>
+        </td>
+        <td class="px-3 py-2 text-right">{{ t.total_tokens or '-' }}</td>
+        <td class="px-3 py-2 text-right">{% if t.estimated_cost_usd %}${{ '%.4f'|format(t.estimated_cost_usd) }}{% else %}-{% endif %}</td>
+        <td class="px-3 py-2 text-right">{{ t.latency_ms or '-' }} ms</td>
+        <td class="px-3 py-2 text-center">{% if t.streamed %}●{% else %}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="text-xs text-slate-500 mt-2">Showing {{ traces|length }} (limit {{ limit }})</div>
+{% endif %}
+{% endblock %}

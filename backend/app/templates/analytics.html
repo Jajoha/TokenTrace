@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Analytics - llminspect{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-4">
+  <h1 class="text-xl font-semibold">Analytics</h1>
+  <form method="get" class="flex gap-2 items-center text-sm">
+    <label class="text-slate-600">Window</label>
+    <select name="days" onchange="this.form.submit()" class="border border-slate-300 rounded px-2 py-1">
+      {% for d in [1, 7, 14, 30, 90] %}
+        <option value="{{ d }}" {% if d == days %}selected{% endif %}>{{ d }}d</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Requests</div>
+    <div class="text-lg font-semibold">{{ data.total_requests }}</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Total tokens</div>
+    <div class="text-lg font-semibold">{{ data.total_tokens }}</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Est. cost</div>
+    <div class="text-lg font-semibold">${{ '%.4f'|format(data.total_cost_usd) }}</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Avg latency</div>
+    <div class="text-lg font-semibold">{{ data.avg_latency_ms }} ms</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Prompt tokens</div>
+    <div class="text-lg font-semibold">{{ data.total_prompt_tokens }}</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Completion tokens</div>
+    <div class="text-lg font-semibold">{{ data.total_completion_tokens }}</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Avg tokens / req</div>
+    <div class="text-lg font-semibold">{{ data.avg_tokens_per_request }}</div>
+  </div>
+  <div class="bg-white border rounded p-3">
+    <div class="text-xs text-slate-500">Window</div>
+    <div class="text-lg font-semibold">{{ data.window_days }} days</div>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <section class="bg-white border rounded">
+    <header class="px-3 py-2 border-b text-sm font-semibold">Top models by cost</header>
+    <table class="w-full text-sm">
+      <thead class="text-slate-500"><tr>
+        <th class="text-left px-3 py-1">Model</th>
+        <th class="text-right px-3 py-1">Calls</th>
+        <th class="text-right px-3 py-1">Tokens</th>
+        <th class="text-right px-3 py-1">Cost</th>
+      </tr></thead>
+      <tbody>
+      {% for m in data.top_models_by_cost %}
+        <tr class="border-t border-slate-100">
+          <td class="px-3 py-1 font-mono text-xs">{{ m.model }}</td>
+          <td class="px-3 py-1 text-right">{{ m.calls }}</td>
+          <td class="px-3 py-1 text-right">{{ m.tokens|int }}</td>
+          <td class="px-3 py-1 text-right">${{ '%.4f'|format(m.cost) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">No data</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="bg-white border rounded">
+    <header class="px-3 py-2 border-b text-sm font-semibold">Largest requests</header>
+    <table class="w-full text-sm">
+      <thead class="text-slate-500"><tr>
+        <th class="text-left px-3 py-1">ID</th>
+        <th class="text-left px-3 py-1">Model</th>
+        <th class="text-right px-3 py-1">Tokens</th>
+        <th class="text-right px-3 py-1">Cost</th>
+      </tr></thead>
+      <tbody>
+      {% for r in data.largest_requests %}
+        <tr class="border-t border-slate-100">
+          <td class="px-3 py-1"><a class="text-blue-600 hover:underline" href="/ui/traces/{{ r.id }}">#{{ r.id }}</a></td>
+          <td class="px-3 py-1 font-mono text-xs">{{ r.model or '-' }}</td>
+          <td class="px-3 py-1 text-right">{{ r.total_tokens }}</td>
+          <td class="px-3 py-1 text-right">{% if r.cost_usd %}${{ '%.4f'|format(r.cost_usd) }}{% else %}-{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="px-3 py-3 text-center text-slate-400">No data</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section class="bg-white border rounded">
+  <header class="px-3 py-2 border-b text-sm font-semibold">Token usage by day</header>
+  {% set max_tokens = (data.token_usage_trend|map(attribute='tokens')|list + [1])|max %}
+  <div class="p-3 space-y-1">
+    {% for d in data.token_usage_trend %}
+      <div class="flex items-center gap-2 text-xs">
+        <div class="w-24 text-slate-500">{{ d.day }}</div>
+        <div class="flex-1 bg-slate-100 rounded h-3 overflow-hidden">
+          <div class="bg-emerald-500 h-3" style="width: {{ (d.tokens * 100 / max_tokens)|round(1) }}%"></div>
+        </div>
+        <div class="w-20 text-right">{{ d.tokens }}</div>
+      </div>
+    {% else %}
+      <div class="text-center text-slate-400 py-3">No data</div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
